@@ -18,6 +18,17 @@ jobs:
           node-version: 22
       - run: npm ci --legacy-peer-deps --ignore-scripts
       - run: npx playwright install --with-deps --only-shell chromium
-      - run: npm test
+      - name: Check SmartCode version selection
+        shell: bash
+        run: |
+          versions() {
+            tee /dev/stderr | awk '$3 == "SmartCode" { print $4 }'
+          }
+          actual=$(npm test | versions)
+          [[ "$actual" == $'2.2\n3.0' ]]
+          actual=$(npm test -- --version 2.2 | versions)
+          [[ "$actual" == 2.2 ]]
+          actual=$(npm test -- --version 3 | versions)
+          [[ "$actual" == 3.0 ]]
       - run: npm test -- --fast
       - run: npm test -- --long

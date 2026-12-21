@@ -17,12 +17,16 @@ npx playwright install chromium --only-shell
 ```
 
 [CI](https://github.com/dustinsoftware/vwo-smartcode-repro/actions/workflows/repro.yml)
-runs all three commands below. `PASS` means the same-turn case reproduced
+checks that `npm test` reports 2.2 then 3.0 and that each `--version` command
+reports only the requested version. It also runs `--fast` and `--long` with
+both versions. `PASS` means the same-turn case reproduced
 the bug and the one-frame control left the button visible and clickable.
 After setup, you can run the same tests offline without a Next server:
 
 ```sh
 npm test
+npm test -- --version 2.2
+npm test -- --version 3
 npm test -- --fast
 npm test -- --long
 ```
