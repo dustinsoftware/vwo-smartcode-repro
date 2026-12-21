@@ -4,25 +4,16 @@ import { VWOScript } from 'vwo-smartcode-nextjs'
 
 const args = process.argv.slice(2)
 const index = args.indexOf('--version')
-const selected = index === -1 ? '2.2' : args.splice(index, 2)[1]
+const selected = index === -1 ? null : args.splice(index, 2)[1]
 const [mode] = args
-if (!['2.2', '3', '3.0'].includes(selected) || args.length > 1 ||
+if ((selected !== null && !['2.2', '3', '3.0'].includes(selected)) || args.length > 1 ||
     (args.length && !['--fast', '--long'].includes(mode))) {
   console.error('Usage: node repro.mjs [--version 2.2|3|3.0] [--fast|--long]')
   process.exit(1)
 }
-const version = Number(selected)
+const versions = selected === null ? [2.2, 3] : [Number(selected)]
 const trials = mode === '--fast' ? 100 : 1
 const duration = mode === '--fast' ? 0 : mode === '--long' ? 32000 : 2600
-
-const accountId = '123456'
-const endpoint = version === 2.2 ? '/j.php' : `/tag/${accountId}.js`
-const element = VWOScript({ accountId, version, type: 'ASYNC', settingsTimeout: 2500 })
-const script = element.props.children.find(child => child.type === 'script')
-const html = `<!doctype html><head>
-  <script id="${script.props.id}">${script.props.dangerouslySetInnerHTML.__html}</script>
-  <script>clearTimeout(window._vwo_settings_timer)</script>
-</head><body><button>Probe</button></body>`
 
 async function simulate({ control, version }) {
   const frame = () => new Promise(requestAnimationFrame)
@@ -80,7 +71,7 @@ async function simulate({ control, version }) {
   return center
 }
 
-async function run(browser, control) {
+async function run(browser, { version, endpoint, html }, control) {
   const page = await browser.newPage({ offline: true, serviceWorkers: 'block' })
   const url = 'https://repro.test/'
   const errors = []
@@ -132,18 +123,32 @@ async function run(browser, control) {
   await page.close()
 }
 
-const browser = await chromium.launch({ args: ['--host-resolver-rules=MAP * ~NOTFOUND'] })
-try {
+async function runVersion(browser, version) {
+  const accountId = '123456'
+  const endpoint = version === 2.2 ? '/j.php' : `/tag/${accountId}.js`
+  const element = VWOScript({ accountId, version, type: 'ASYNC', settingsTimeout: 2500 })
+  const script = element.props.children.find(child => child.type === 'script')
+  const html = `<!doctype html><head>
+  <script id="${script.props.id}">${script.props.dangerouslySetInnerHTML.__html}</script>
+  <script>clearTimeout(window._vwo_settings_timer)</script>
+</head><body><button>Probe</button></body>`
+  const sdk = { version, endpoint, html }
+
   console.log(`Chromium ${browser.version()}, SmartCode ${version.toFixed(1)} ASYNC, pending ${endpoint}`)
   console.log(`${trials} pair(s), recheck: ${duration} ms`)
   for (let i = 0; i < trials; i++) {
-    await Promise.all([run(browser, false), run(browser, true)])
+    await Promise.all([run(browser, sdk, false), run(browser, sdk, true)])
   }
   const pass = `PASS ${trials}/${trials}`
   console.log(`${pass} same turn: ` + (version === 2.2
     ? 'original white DIV restored, body opacity=1, hit=DIV, clicks=DIV'
     : 'original STYLE restored, body opacity=0, hit=BUTTON, clicks=BUTTON'))
   console.log(`${pass} one frame: empty replacement STYLE restored, body opacity=1, hit=BUTTON, clicks=BUTTON`)
+}
+
+const browser = await chromium.launch({ args: ['--host-resolver-rules=MAP * ~NOTFOUND'] })
+try {
+  for (const version of versions) await runVersion(browser, version)
 } finally {
   await browser.close()
 }

@@ -16,19 +16,25 @@ npm ci --legacy-peer-deps --ignore-scripts --registry=https://registry.npmjs.org
 npx playwright install chromium --only-shell
 ```
 
-After setup, run the tests offline without a Next server:
+[CI](https://github.com/dustinsoftware/vwo-smartcode-repro/actions/workflows/repro.yml)
+runs all three commands below. `PASS` means the same-turn case reproduced
+the bug and the one-frame control left the button visible and clickable.
+After setup, you can run the same tests offline without a Next server:
 
 ```sh
 npm test
-npm test -- --version 3
-npm test -- --fast --version 3.0
-npm test -- --version 2.2 --long
+npm test -- --fast
+npm test -- --long
 ```
 
-`--version` defaults to `2.2`. `3` and `3.0` select the same script. Put
-`--fast` or `--long` before or after the version option. By default each
+`npm test` and `node repro.mjs` run 2.2 then 3.0 by default, including with
+`--fast` or `--long`. To run just one version, use `--version 2.2`,
+`--version 3` or `--version 3.0`. The last two are equivalent.
+
+Put `--fast` or `--long` before or after the version option. By default each
 case runs immediately and is checked again after 2600 ms. `--fast` runs 100
-pairs without rechecking. `--long` rechecks one pair after 32 seconds.
+pairs per version without rechecking. `--long` rechecks one pair per version
+after 32 seconds.
 Invalid arguments and unexpected results exit nonzero.
 
 Both versions explicitly use `type: 'ASYNC'`. The harness runs the unmodified
