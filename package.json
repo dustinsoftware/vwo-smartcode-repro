@@ -1,0 +1,12 @@
+{
+  "name": "vwo-overlay-repro",
+  "private": true,
+  "scripts": {
+    "test": "node repro.mjs"
+  },
+  "dependencies": {
+    "playwright": "1.61.1",
+    "react": "19.2.0",
+    "vwo-smartcode-nextjs": "1.4.6"
+  }
+}
